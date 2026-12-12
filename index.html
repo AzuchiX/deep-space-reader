@@ -17,8 +17,6 @@
 #pageTrack{position:absolute;inset:4px 9px;display:flex;width:calc(300% - 54px);transform:translate3d(calc(-100% / 3),0,0);will-change:transform;backface-visibility:hidden;contain:layout paint}
 .pageSlot{height:100%;width:33.333333%;flex:none;overflow:hidden;position:relative;background:var(--paper)}
 .pageView{width:100%;height:100%;overflow:hidden;position:relative}.pageSlot iframe{display:block;max-width:100%}
-#pageTrack.dragging{transition:none!important}
-#pageTrack.settling{transition:transform .24s cubic-bezier(.22,.75,.24,1)}
 #pageTrack iframe{touch-action:pan-y}
 #gestureSurface{user-select:none;-webkit-user-select:none}
 /* Transparent hit surface: intercept touch in the host document, not inside EPUB iframe. */
@@ -32,14 +30,14 @@
 <body>
 <main class="app">
   <section id="library">
-    <header class="top"><div class="brand">DEEP SPACE LIBRARY</div><button id="helpButton" class="iconBtn" aria-label="使用说明">?</button></header>
+    <header class="top"><div class="brand">DEEP SPACE · V1.3.2</div><button id="helpButton" class="iconBtn" aria-label="使用说明">?</button></header>
     <div class="orb"></div>
     <div class="hero"><div class="eyebrow">私人电子阅读空间</div><h1>深空书房</h1><div class="subtitle">让故事在宇宙中继续。<br>导入一次，下次接着上次的位置阅读。</div></div>
     <div class="content"><h2>我的书架 <span class="small" id="bookCount"></span></h2><div id="books"></div>
       <div class="empty" id="uploadPanel"><div class="emoji">✦</div><h2>把一本书放进宇宙</h2><div class="subtitle">支持 EPUB · 文件仅存于当前设备的浏览器中<br>不需要注册账号，也不会上传小说到服务器</div><label class="upload" for="bookFile">＋ 选择 EPUB 文件<input id="bookFile" type="file" accept=".epub,application/epub+zip" /></label></div>
-      <div class="tip"><b>存储诊断：</b><span id="storageStatus">检查中…</span><br><button id="checkStorage" class="smallButton" type="button">点击检测保存功能</button><br><b>关于阅读进度</b><br>阅读器会自动保存书籍和阅读位置。请使用 Safari 的普通浏览模式，不要清除网站数据。为防止意外丢失，可在书架里导出进度备份。第一次打开网页需要联网加载阅读引擎。</div>
+      <div class="tip"><b>存储诊断：</b><span id="storageStatus">检查中…</span><br><button id="checkStorage" class="smallButton" type="button">点击检测保存功能</button><br><b>关于阅读进度</b><br>阅读器会自动保存书籍和阅读位置。请使用 Safari 的普通浏览模式，不要清除网站数据。为防止意外丢失，可点书架右上角的「?」导出进度备份。第一次打开网页需要联网加载阅读引擎。</div>
     </div>
-    <div class="footer">深空书房 v1.3 RC1 · 正式发布前测试 · 为个人合法持有的 EPUB 文件设计</div>
+    <div class="footer">深空书房 v1.3.2 · 正式版 · 为个人合法持有的 EPUB 文件设计</div>
   </section>
   <section id="reader" class="reader hidden" data-theme="sepia">
     <div class="readingHeader"><button id="backButton" class="iconBtn" aria-label="返回书架">‹</button><div class="readingTitle" id="readingTitle">正在阅读</div><button id="menuButton" class="iconBtn" aria-label="打开目录和设置">☰</button></div>
@@ -49,7 +47,7 @@
     <aside id="drawer" class="drawer hidden" aria-label="阅读设置与目录"><div class="drawerHead"><b>阅读控制</b><button id="closeDrawer" class="iconBtn">✕</button></div><div class="drawerBody">
       <h2>排版</h2><div class="settingsRow"><span>字号</span><div class="pillGroup"><button class="pill" id="fontSmaller">A−</button><button class="pill" id="fontLarger">A＋</button></div></div>
       <div class="settingsRow"><span>主题</span><div class="pillGroup"><button class="pill" data-theme-choice="sepia">护眼</button><button class="pill" data-theme-choice="white">白色</button><button class="pill" data-theme-choice="dark">深色</button></div></div>
-      <h2 style="margin-top:26px">高级设置</h2><div class="settingsRow"><span>手势诊断浮条（默认隐藏）</span><button class="pill" id="gestureDebugToggle" aria-pressed="false">开启调试</button></div><h2 style="margin-top:26px">阅读器更新</h2><div class="settingsRow"><span id="versionInfo">当前版本 V1.3 RC1 正式候选版</span><button class="pill" id="checkUpdates">检查更新</button></div><p id="updateStatus" class="small">候选版：请先测试、备份进度；不会自动替换正式版。</p><h2 style="margin-top:26px">章节目录</h2><div id="toc">正在读取目录…</div>
+      <h2 style="margin-top:26px">高级设置</h2><div class="settingsRow"><span>手势诊断浮条（默认隐藏）</span><button class="pill" id="gestureDebugToggle" aria-pressed="false">开启调试</button></div><h2 style="margin-top:26px">阅读器更新</h2><div class="settingsRow"><span id="versionInfo">当前版本 V1.3.2 正式版</span><button class="pill" id="checkUpdates">检查更新</button></div><p id="updateStatus" class="small">联网后可检查阅读器版本。</p><h2 style="margin-top:26px">章节目录</h2><div id="toc">正在读取目录…</div>
     </div></aside>
   </section>
 </main>
@@ -62,14 +60,10 @@ let db=null, book=null, rendition=null, currentId=null, currentRecord=null, curr
 let fontSize=Math.min(30,Math.max(14,Number(localStorage.getItem('reader-font-size'))||19));
 let theme=localStorage.getItem('reader-theme')||'sepia';
 let savedTimer=null, toastTimer=null, locationsReady=false;
-// Isolated preview renditions show the previous and next pages during a held swipe.
-let neighborPrev=null, neighborNext=null, gestureBusy=false, neighborsReady=false;
-let neighborStatus={prev:false,next:false}, previewCfi=null, activeDragWidth=0;
-let neighborGeneration=0, gesture=null, dragFrame=0, dragPending=0, lastDebugAt=0;
 let showGestureDebug=localStorage.getItem('reader-gesture-debug')==='1';
 function updateGestureDebug(){const el=$('touchDebug');if(el)el.classList.toggle('hidden',!showGestureDebug);const toggle=$('gestureDebugToggle');if(toggle){toggle.textContent=showGestureDebug?'关闭调试':'开启调试';toggle.setAttribute('aria-pressed',String(showGestureDebug));}}
-function debugTouch(message){if(!showGestureDebug)return;const el=$('touchDebug');if(el)el.textContent='V1.3 RC1 · '+message;}
-const readerVersion='1.3.0-rc1';
+function debugTouch(message){if(!showGestureDebug)return;const el=$('touchDebug');if(el)el.textContent='V1.3.2 · '+message;}
+const readerVersion='1.3.2';
 
 function toast(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),3400)}
 function makeId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(36).slice(2)}
@@ -126,44 +120,446 @@ async function importFile(file){
     await renderLibrary();$('storageStatus').textContent='书籍写入并回读成功（仍建议备份）';toast('导入并验证保存成功');await openBook(rec.id)
   }catch(e){console.error(e);toast('导入失败：'+(e?.message||'请检查文件是否损坏'))}finally{$('bookFile').value=''}
 }
-function applyTheme(){ $('reader').dataset.theme=theme;localStorage.setItem('reader-theme',theme);if(rendition){rendition.themes.register('readerOverride',{'body':{'color':theme==='dark'?'#e4e7eb':'#303138','background':theme==='dark'?'#151b25':theme==='white'?'#ffffff':'#f8f2e6','line-height':'1.85 !important','font-family':'-apple-system, PingFang SC, Noto Serif SC, serif !important'},'p':{'line-height':'1.85 !important'}});rendition.themes.select('readerOverride');rendition.themes.fontSize(fontSize+'px')}for(const r of [neighborPrev,neighborNext]){if(r){try{r.themes.register('readerOverride',{'body':{'color':theme==='dark'?'#e4e7eb':'#303138','background':theme==='dark'?'#151b25':theme==='white'?'#ffffff':'#f8f2e6','line-height':'1.85 !important','font-family':'-apple-system, PingFang SC, Noto Serif SC, serif !important'},'p':{'line-height':'1.85 !important'}});r.themes.select('readerOverride');r.themes.fontSize(fontSize+'px')}catch(e){console.warn(e)}}}}
-async function openBook(id){
-  try{
-    ensureEngine();currentRecord=await getBook(id);if(!currentRecord)throw Error('本地找不到这本书，请重新导入');currentId=id;currentCfi=currentRecord.cfi;locationsReady=false;
-    $('library').classList.add('hidden');$('reader').classList.remove('hidden');$('readingTitle').textContent=currentRecord.title;$('readProgress').textContent='正在加载…';$('loading').classList.remove('hidden');
-    destroyRenditions();if(book){try{book.destroy()}catch{}}
-    book=ePub(currentRecord.buffer.slice(0));await book.ready;
-    setupPageTrack();
-    rendition=book.renderTo('viewer',{width:'100%',height:'100%',flow:'paginated',spread:'none',allowScriptedContent:false});
-    // Note: each EPUB.js rendition owns an independent pagination state.
-    neighborPrev=book.renderTo('viewerPrev',{width:'100%',height:'100%',flow:'paginated',spread:'none',allowScriptedContent:false});
-    neighborNext=book.renderTo('viewerNext',{width:'100%',height:'100%',flow:'paginated',spread:'none',allowScriptedContent:false});
-    rendition.on('rendered',(_,view)=>bindGestureDocument(view));
-    neighborPrev.on('rendered',(_,view)=>bindGestureDocument(view));
-    neighborNext.on('rendered',(_,view)=>bindGestureDocument(view));
-
-    rendition.on('relocated',position=>{
-      const cfi=position?.start?.cfi;if(!cfi)return;currentCfi=cfi;
-      const p=locationsReady?book.locations.percentageFromCfi(cfi):null;
-      if(Number.isFinite(p)){$('readProgress').textContent=`已阅读 ${Math.round(p*100)}%`;currentRecord.percent=Math.max(0,Math.min(100,p*100))}
-      else {$('readProgress').textContent=position?.start?.displayed?`本章 ${position.start.displayed.page} / ${position.start.displayed.total} 页`:'阅读进度已保存'}
-      clearTimeout(savedTimer);savedTimer=setTimeout(savePosition,380);if(!gestureBusy&&!gesture)scheduleNeighbors()
-    });
-    rendition.on('selected',(_,contents)=>{try{contents.window.getSelection().removeAllRanges()}catch{}});
-    applyTheme();await rendition.display(currentRecord.cfi||undefined);$('loading').classList.add('hidden');setTrackOffset(0,false);scheduleNeighbors();
-    buildToc();
-    // Generating locations does not block initial reading. If it fails, CFI resume still works.
-    const activeBook=book;book.locations.generate(1300).then(()=>{if(book!==activeBook)return;locationsReady=true;if(currentCfi){const p=activeBook.locations.percentageFromCfi(currentCfi);if(Number.isFinite(p)){$('readProgress').textContent=`已阅读 ${Math.round(p*100)}%`;currentRecord.percent=Math.max(0,Math.min(100,p*100));savePosition()}}}).catch(err=>console.warn('Locations unavailable',err));
-  }catch(e){console.error(e);$('loading').classList.add('hidden');toast('打开失败：'+(e?.message||'未知错误'));await closeReader()}
+// Keep the physical iframes mounted. Only flex order changes when a page wins.
+let slots=[], epoch=0, gesture=null, busy=false, frame=0, queuedDir=0;
+let layoutTimer, readyFrame, finishSlide, pageKey='', opening=0;
+const tick=()=>new Promise(done=>requestAnimationFrame(done));
+const width=()=>Math.max(1,$('touchShield').clientWidth);
+function paint(dx=0){
+  $('pageTrack').style.transform='translate3d('+Math.round(dx-width())+'px,0,0)';
 }
-async function savePosition(){if(!currentId||!currentCfi)return;try{const rec=await getBook(currentId);if(!rec)return;rec.cfi=currentCfi;rec.percent=currentRecord?.percent||0;rec.savedAt=Date.now();await storeBook(rec);currentRecord=rec}catch(e){console.warn('Cannot save progress',e);toast('无法保存进度，请检查 Safari 存储空间')}}
-async function closeReader(){hideDrawer();clearTimeout(savedTimer);await savePosition();destroyRenditions();if(book){try{book.destroy()}catch{}}rendition=null;book=null;currentId=null;currentCfi=null;currentRecord=null;$('reader').classList.add('hidden');$('library').classList.remove('hidden');await renderLibrary()}
-async function buildToc(){const root=$('toc');root.replaceChildren();try{const navigation=await book.loaded.navigation;const items=navigation.toc||[];function add(items,depth){for(const item of items){const btn=document.createElement('button');btn.className='tocItem';btn.style.paddingLeft=(10+Math.min(depth,4)*15)+'px';btn.textContent=item.label||'未命名章节';btn.onclick=async()=>{hideDrawer();try{await rendition.display(item.href)}catch(e){toast('无法跳转到这一章节')}};root.append(btn);if(item.subitems?.length)add(item.subitems,depth+1)}}add(items,0);if(!items.length)root.textContent='这本书未提供导航目录'}catch(e){root.textContent='无法读取目录'}}
-function showDrawer(){ $('shade').classList.remove('hidden');$('drawer').classList.remove('hidden') }
+function cancelFrame(){cancelAnimationFrame(frame);frame=0}
+function resetTrack(){
+  cancelFrame();
+  if(finishSlide)finishSlide();
+  $('pageTrack').style.transition='none';
+  paint();
+}
+function invalidate(){
+  epoch++;
+  cancelAnimationFrame(readyFrame);
+  gesture=null;queuedDir=0;busy=false;pageKey='';
+  for(const slot of slots)slot.ready=false;
+  resetTrack();
+}
+function teardown(){
+  clearTimeout(layoutTimer);
+  invalidate();
+  for(const slot of slots){
+    try{slot.r.destroy()}catch{}
+    slot.el.replaceChildren();
+  }
+  slots=[];rendition=null;
+}
+function arrange(){
+  slots.forEach((slot,i)=>{
+    slot.el.parentElement.style.order=i;
+    slot.el.parentElement.setAttribute('aria-hidden',String(i!==1));
+  });
+  rendition=slots[1].r;
+  resetTrack();
+}
+function createSlot(id){
+  const el=$(id);
+  const r=book.renderTo(id,{width:'100%',height:'100%',flow:'paginated',spread:'none',allowScriptedContent:false});
+  const slot={r,el,ready:false,task:Promise.resolve()};
+  r.on('relocated',()=>{
+    if(r!==rendition){
+      if(slot.ready && !previewValid(slot)){
+        slot.ready=false;
+        if(gesture)queueDrag();
+      }
+      return;
+    }
+    if(busy)return;
+    cancelAnimationFrame(readyFrame);
+    readyFrame=requestAnimationFrame(()=>{if(r===rendition&&!busy)syncPage()});
+  });
+  return slot;
+}
+function position(r){
+  if(!r.getContents()?.length)return null;
+  const loc=r.currentLocation()?.start;
+  const {page,total}=loc?.displayed||{};
+  if(!loc?.cfi || !Number.isInteger(loc.index) || !Number.isInteger(page) || page<1 || page>total || !Number.isInteger(total))return null;
+  return {index:loc.index,page,total,cfi:loc.cfi};
+}
+// Avoid resolving text ranges on touchstart or each frame. A moved or resized
+// EPUB viewport invalidates the previous check, even if no event has fired.
+function geometry(r){
+  const c=r.manager?.container;
+  if(!c)return null;
+  return [c.scrollLeft,c.scrollTop,c.scrollWidth,c.scrollHeight,c.clientWidth,c.clientHeight].join('/');
+}
+function previewValid(slot){
+  if(!slot.ready)return false;
+  const g=geometry(slot.r);
+  if(g && g===slot.geometry)return true;
+  return matches(position(slot.r),slot.goal);
+}
+function key(p){return p?[p.index,p.page,p.total,p.cfi].join(':'):''}
+function targetFor(base,dir){
+  const page=base.page+dir;
+  if(page>0 && page<=base.total)return {index:base.index,page,total:base.total};
+  // Use the spine's own traversal to skip non-linear entries.
+  const section=book.spine.get(base.index);
+  const adjacent=dir>0?section?.next():section?.prev();
+  return adjacent?{index:adjacent.index,page:dir>0?1:-1}:null;
+}
+function matches(p,goal){
+  return !!(p && goal && p.index===goal.index && (!goal.total || goal.total===p.total)
+    && p.page===(goal.page===-1?p.total:goal.page));
+}
+function hasContent(r){
+  return r.getContents().some(c=>{
+    const body=c.document?.body;
+    return body && (body.textContent.trim() || body.querySelector('img,svg,video,canvas,object,math'));
+  });
+}
+// EPUB.js 0.3.93: a page-start CFI can map back to the preceding column.
+// Position by absolute column when possible. Never trust the CFI alone.
+async function seek(slot,goal,valid){
+  const r=slot.r;
+  let p=position(r);
+  if(!p || p.index!==goal.index){
+    await r.display(goal.index);
+    if(!valid())return false;
+    await tick();
+    if(!valid())return false;
+    p=position(r);
+  }
+  if(!p || p.index!==goal.index)return false;
+  if(matches(p,goal))return hasContent(r);
+  {
+    const m=r.manager, page=goal.page===-1?p.total:goal.page;
+    if(m?.settings?.axis==='horizontal' && m.settings.direction!=='rtl' &&
+       m.layout?.delta>0 && typeof m.scrollTo==='function'){
+      m.scrollTo((page-1)*m.layout.delta,0,true);
+    }else{
+      // Non-horizontal layouts use EPUB.js's own movement. Bound the repair work.
+      if(Math.abs(page-p.page)>2){
+        await r.display(currentCfi);
+        if(!valid())return false;
+        p=position(r);
+      }
+      for(let i=0;i<2 && p && p.page!==page;i++){
+        await r[p.page<page?'next':'prev']();
+        if(!valid())return false;
+        p=position(r);
+      }
+    }
+  }
+  return valid() && matches(position(r),goal) && hasContent(r);
+}
+function prepare(base,dir,generation,attempt=0){
+  const slot=slots[1+dir], goal=targetFor(base,dir);
+  slot.ready=false;
+  slot.goal=goal;
+  if(!goal)return;
+  const valid=()=>epoch===generation && slots[1+dir]===slot;
+  // A stale display() must finish before the same iframe can be reused.
+  slot.task=slot.task.then(async()=>{
+    if(!valid())return;
+    const ok=await seek(slot,goal,valid);
+    if(!valid())return;
+    if(!ok){
+      if(attempt<2)setTimeout(()=>{if(valid())prepare(base,dir,generation,attempt+1)},80*(attempt+1));
+      return;
+    }
+    slot.geometry=geometry(slot.r);
+    slot.ready=true;
+    if(gesture?.dir===dir)queueDrag();
+  }).catch(e=>{if(valid())console.warn('无法准备相邻页',e)});
+}
+// Page-start CFIs may be interpreted as the end of the preceding column.
+// Correct that ambiguity only for the exact same viewport and typesetting.
+function layoutKey(){
+  return [width(),$('touchShield').clientHeight,fontSize].join('/');
+}
+async function restorePage(rec,session){
+  const hint=rec.pageHint;
+  if(!hint || hint.cfi!==rec.cfi || hint.layout!==layoutKey())return;
+  const actual=position(rendition);
+  if(!actual || actual.index!==hint.index || actual.total!==hint.total ||
+     !Number.isInteger(hint.page) || hint.page<1 || hint.page>actual.total ||
+     actual.page===hint.page)return;
+  const active=rendition;
+  const valid=()=>session===opening && active===rendition;
+  const ok=await seek(slots[1],hint,valid);
+  if(!valid())return;
+  if(!ok || position(active)?.cfi!==hint.cfi)await active.display(rec.cfi);
+  else active.reportLocation?.();
+  await tick();
+}
+function syncPage(force=false){
+  if(!rendition || busy)return;
+  const base=position(rendition);
+  if(!base){pageKey='';return}
+  currentCfi=base.cfi;
+  currentRecord.pageHint={...base,layout:layoutKey()};
+  const pct=locationsReady?book.locations.percentageFromCfi(currentCfi):null;
+  if(Number.isFinite(pct))currentRecord.percent=Math.max(0,Math.min(100,pct*100));
+  $('readProgress').textContent='本章 '+base.page+' / '+base.total+' 页'+(Number.isFinite(pct)?' · '+Math.round(currentRecord.percent)+'%':'');
+  if(!force && pageKey===key(base))return;
+  pageKey=key(base);
+  clearTimeout(savedTimer);savedTimer=setTimeout(savePosition,420);
+  const generation=++epoch;
+  prepare(base,-1,generation);
+  prepare(base,1,generation);
+  if(gesture)queueDrag();
+}
+function queueDrag(){
+  if(frame || busy)return;
+  frame=requestAnimationFrame(()=>{
+    frame=0;
+    if(!gesture)return;
+    const {dir,dx,w}=gesture;
+    const distance=slots[1+dir]?.ready?dx:0;
+    $('pageTrack').style.transform='translate3d('+Math.round(distance-w)+'px,0,0)';
+  });
+}
+// Match the initial slope to the finger and reach zero speed at the destination.
+// With linear time controls the y controls stay ordered even on a fast flick.
+function settleCurve(distance,v){
+  const speed=Math.max(0,Math.min(3,v));
+  const ms=Math.round(Math.max(110,Math.min(285,(115+.54*distance)/(1+.16*speed))));
+  return {ms,y:Math.min(1,speed*ms/(3*distance))};
+}
+function slide(dx,from,v){
+  const track=$('pageTrack');
+  cancelFrame();
+  const distance=Math.abs(dx-from);
+  if(distance<2 || matchMedia('(prefers-reduced-motion: reduce)').matches){paint(dx);return Promise.resolve()}
+  const {ms,y}=settleCurve(distance,v);
+  // touchend can precede the last queued animation frame.
+  paint(from);
+  void track.offsetWidth;
+  return new Promise(done=>{
+    let timer;
+    function finish(e){
+      if(e && (e.target!==track || e.propertyName!=='transform'))return;
+      clearTimeout(timer);
+      track.removeEventListener('transitionend',finish);
+      finishSlide=null;track.style.transition='none';done();
+    }
+    finishSlide=finish;
+    track.addEventListener('transitionend',finish);
+    track.style.transition='transform '+ms+'ms cubic-bezier(.333333,'+y+',.666667,1)';
+    paint(dx);
+    timer=setTimeout(finish,ms+60);
+  });
+}
+async function turn(dir,from=0,v=0,buffered=false){
+  if(!rendition || busy)return;
+  busy=true;
+  const gen=epoch, active=rendition;
+  const valid=()=>gen===epoch && active===rendition;
+  try{
+    const base=position(active);
+    const goal=dir && base && targetFor(base,dir);
+    const slot=slots[1+dir];
+    const verified=()=>slot.ready && matches(position(slot.r),goal);
+    if(buffered && goal && !slot.ready){
+      await slot.task;
+      if(!valid() || key(position(active))!==key(base))return;
+    }
+    if(!goal){
+      if(dir && !base)await active[dir>0?'next':'prev']();
+      else await slide(0,from,v);
+      return;
+    }
+    if(!verified()){
+      resetTrack();
+      // Cold start or unusual book layout: leave the current page in place
+      // until EPUB.js advances it once. Do not show an unverified preview.
+      await active[dir>0?'next':'prev']();
+      if(valid())await tick();
+      return;
+    }
+    await slide(-dir*width(),from,v);
+    if(!valid() || !verified() || key(position(active))!==key(base))return;
+    if(dir>0)slots.push(slots.shift());
+    else slots.unshift(slots.pop());
+    arrange();
+  }catch(e){
+    if(valid()){console.warn(e);toast('翻页失败，请重试')}
+  }finally{
+    if(gen===epoch){
+      busy=false;
+      resetTrack();
+      syncPage(!!dir);
+      if(gesture?.dir)queueDrag();
+      const next=queuedDir;
+      queuedDir=0;
+      if(next && pageKey)turn(next,0,0,true);
+    }
+  }
+}
+// Estimate horizontal velocity across a short window. Include time spent
+// holding still and interpolate at the cutoff for sparse touch events.
+function sampleMotion(g,dx,t){
+  const points=g.points, last=points[points.length-1];
+  if(t<=last.t)last.dx=dx;
+  else points.push({dx,t});
+  const cutoff=t-85;
+  while(points.length>2 && points[1].t<=cutoff)points.shift();
+  const [a,b]=points;
+  if(!b)return 0;
+  const start=Math.max(a.t,cutoff);
+  const x=a.dx+(b.dx-a.dx)*(start-a.t)/(b.t-a.t);
+  return (dx-x)/Math.max(12,t-start);
+}
+function startTouch(e){
+  if(e.touches.length!==1){cancelTouch();return}
+  if(!rendition || (busy && !finishSlide) || queuedDir || !pageKey || !$('drawer').classList.contains('hidden'))return;
+  const p=e.touches[0];
+  for(const i of [0,2]){
+    const slot=slots[i];
+    if(slot.ready && !previewValid(slot))slot.ready=false;
+  }
+  gesture={x:p.clientX,y:p.clientY,dx:0,dir:0,w:width(),points:[{dx:0,t:performance.now()}]};
+}
+function moveTouch(e){
+  const g=gesture;
+  if(!g || e.touches.length!==1)return;
+  const p=e.touches[0],dx=p.clientX-g.x,dy=p.clientY-g.y;
+  if(!g.dir){
+    if(Math.abs(dy)>12 && Math.abs(dy)>Math.abs(dx)){gesture=null;return}
+    if(Math.abs(dx)<6 || Math.abs(dx)<=Math.abs(dy)*1.2)return;
+  }
+  if(e.cancelable)e.preventDefault();
+  g.dx=Math.max(-g.w,Math.min(g.w,dx));g.dir=dx<0?1:-1;
+  sampleMotion(g,g.dx,performance.now());
+  queueDrag();
+  if(showGestureDebug)debugTouch('拖动 '+Math.round(dx)+'px · '+(slots[1+g.dir].ready?'双页预览':'等待相邻页'));
+}
+function endTouch(e){
+  const g=gesture;gesture=null;cancelFrame();
+  if(!g?.dir)return;
+  const x=e?.changedTouches?.[0]?.clientX;
+  if(Number.isFinite(x)){
+    g.dx=Math.max(-g.w,Math.min(g.w,x-g.x));
+    g.dir=g.dx<0?1:-1;
+  }
+  const speed=sampleMotion(g,g.dx,performance.now())*Math.sign(g.dx);
+  const commit=Math.abs(g.dx)>g.w*.34 || (Math.abs(g.dx)>36 && speed>.65);
+  // Buffer at most one completed swipe. Never move a second track while
+  // the first page is settling. A held gesture resumes after slot rotation.
+  if(busy){if(commit && finishSlide)queuedDir=g.dir;return}
+  const from=slots[1+g.dir].ready?g.dx:0;
+  turn(commit?g.dir:0,from,Math.max(0,commit?speed:-speed));
+}
+function cancelTouch(){
+  queuedDir=0;
+  if(gesture){gesture=null;if(!busy)resetTrack()}
+}
+const shield=$('touchShield');
+shield.addEventListener('touchstart',startTouch,{passive:true});
+shield.addEventListener('touchmove',moveTouch,{passive:false});
+shield.addEventListener('touchend',endTouch,{passive:true});
+shield.addEventListener('touchcancel',cancelTouch,{passive:true});
+
+function applyTheme(){
+  $('reader').dataset.theme=theme;
+  localStorage.setItem('reader-theme',theme);
+  for(const {r} of slots){
+    r.themes.register('readerOverride',{
+      body:{color:theme==='dark'?'#e4e7eb':'#303138',background:theme==='dark'?'#151b25':theme==='white'?'#ffffff':'#f8f2e6',
+        'line-height':'1.85 !important','font-family':'-apple-system, PingFang SC, Noto Serif SC, serif !important'},
+      p:{'line-height':'1.85 !important'}
+    });
+    r.themes.select('readerOverride');
+    r.themes.fontSize(fontSize+'px');
+  }
+}
+async function openBook(id){
+  const session=++opening;
+  try{
+    ensureEngine();
+    const rec=await getBook(id);
+    if(session!==opening)return;
+    if(!rec)throw Error('本地找不到这本书，请重新导入');
+    currentId=id;currentRecord=rec;currentCfi=rec.cfi;locationsReady=false;
+    $('library').classList.add('hidden');$('reader').classList.remove('hidden');
+    $('readingTitle').textContent=rec.title;$('readProgress').textContent='正在加载…';
+    $('loading').classList.remove('hidden');
+    teardown();
+    const active=book=ePub(rec.buffer.slice(0));
+    await active.ready;
+    if(session!==opening)return;
+    slots=['viewerPrev','viewer','viewerNext'].map(createSlot);
+    arrange();busy=true;
+    await Promise.all(slots.map(s=>s.r.started));
+    if(session!==opening)return;
+    applyTheme();
+    await rendition.display(rec.cfi||undefined);
+    await tick();
+    if(session!==opening)return;
+    await restorePage(rec,session);
+    if(session!==opening)return;
+    busy=false;
+    syncPage(true);
+    $('loading').classList.add('hidden');
+    buildToc();
+    active.locations.generate(1300).then(()=>{
+      if(session!==opening)return;
+      locationsReady=true;
+      if(!busy)syncPage();
+    }).catch(e=>console.warn('无法估算全书进度',e));
+  }catch(e){
+    if(session!==opening)return;
+    console.error(e);toast('打开失败：'+(e?.message||'未知错误'));
+    await closeReader();
+  }
+}
+async function savePosition(){
+  const rec=currentRecord;
+  if(!rec || !currentCfi)return;
+  try{
+    rec.cfi=currentCfi;rec.savedAt=Date.now();
+    await storeBook(rec);
+  }catch(e){console.warn(e);toast('无法保存进度，请检查 Safari 存储空间')}
+}
+async function closeReader(){
+  opening++;hideDrawer();clearTimeout(savedTimer);
+  teardown();
+  const saved=savePosition();
+  try{book?.destroy()}catch{}
+  book=null;currentId=null;currentCfi=null;currentRecord=null;
+  $('loading').classList.add('hidden');
+  $('reader').classList.add('hidden');$('library').classList.remove('hidden');
+  await saved;await renderLibrary();
+}
+async function jumpTo(href){
+  if(!rendition)return;
+  clearTimeout(layoutTimer);
+  invalidate();busy=true;
+  const gen=epoch;
+  try{await rendition.display(href);await tick()}
+  catch(e){if(gen===epoch)toast('无法跳转到这一章节')}
+  finally{if(gen===epoch){busy=false;syncPage(true)}}
+}
+function reflow(){
+  if(!rendition || !currentCfi || !$('loading').classList.contains('hidden'))return;
+  const cfi=currentCfi;
+  invalidate();busy=true;
+  clearTimeout(layoutTimer);
+  layoutTimer=setTimeout(()=>jumpTo(cfi),140);
+}
+window.addEventListener('resize',reflow,{passive:true});
+function changeSize(delta){
+  fontSize=Math.max(14,Math.min(30,fontSize+delta));
+  localStorage.setItem('reader-font-size',String(fontSize));
+  reflow();
+  for(const {r} of slots)r.themes.fontSize(fontSize+'px');
+  toast('字号 '+fontSize+'px');
+}
+
+async function buildToc(){const root=$('toc');root.replaceChildren();try{const navigation=await book.loaded.navigation;const items=navigation.toc||[];function add(items,depth){for(const item of items){const btn=document.createElement('button');btn.className='tocItem';btn.style.paddingLeft=(10+Math.min(depth,4)*15)+'px';btn.textContent=item.label||'未命名章节';btn.onclick=async()=>{hideDrawer();await jumpTo(item.href)};root.append(btn);if(item.subitems?.length)add(item.subitems,depth+1)}}add(items,0);if(!items.length)root.textContent='这本书未提供导航目录'}catch(e){root.textContent='无法读取目录'}}
+function showDrawer(){cancelTouch(); $('shade').classList.remove('hidden');$('drawer').classList.remove('hidden') }
 function hideDrawer(){ $('shade').classList.add('hidden');$('drawer').classList.add('hidden') }
-function changeSize(delta){fontSize=Math.max(14,Math.min(30,fontSize+delta));localStorage.setItem('reader-font-size',String(fontSize));if(rendition){rendition.themes.fontSize(fontSize+'px');for(const r of [neighborPrev,neighborNext])r?.themes.fontSize(fontSize+'px');neighborsReady=false;setPreviewState('prev',false);setPreviewState('next',false);scheduleNeighbors()}toast('字号 '+fontSize+'px')}
 async function exportProgress(){const all=await getAllBooks();const data={format:'deepspace-progress',version:1,date:new Date().toISOString(),books:all.map(({filename,title,author,cfi,percent})=>({filename,title,author,cfi,percent}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='深空书房-阅读进度.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-async function importProgress(file){try{const data=JSON.parse(await file.text());if(data.format!=='deepspace-progress'||!Array.isArray(data.books))throw Error('不是本阅读器的进度备份');const all=await getAllBooks();let restored=0;for(const old of data.books){const rec=all.find(r=>r.filename===old.filename&&r.title===old.title);if(rec&&typeof old.cfi==='string'){rec.cfi=old.cfi;rec.percent=Number(old.percent)||0;rec.savedAt=Date.now();await storeBook(rec);restored++}}await renderLibrary();toast(`已恢复 ${restored} 本书的进度（需先导入对应 EPUB）`)}catch(e){toast('读取进度备份失败：'+e.message)}}
+async function importProgress(file){try{const data=JSON.parse(await file.text());if(data.format!=='deepspace-progress'||!Array.isArray(data.books))throw Error('不是本阅读器的进度备份');const all=await getAllBooks();let restored=0;for(const old of data.books){const rec=all.find(r=>r.filename===old.filename&&r.title===old.title);if(rec&&typeof old.cfi==='string'){rec.cfi=old.cfi;delete rec.pageHint;rec.percent=Number(old.percent)||0;rec.savedAt=Date.now();await storeBook(rec);restored++}}await renderLibrary();toast(`已恢复 ${restored} 本书的进度（需先导入对应 EPUB）`)}catch(e){toast('读取进度备份失败：'+e.message)}}
 function showHelp(){const content='使用说明：\n\n1. 点击「选择 EPUB 文件」，从 iPhone 的「文件」中选书。\n2. 左右下角翻页，上方菜单调整字体、主题或选择章节。\n3. 进度自动保存在此设备的 Safari 网站数据中，下次打开此网页即可继续。\n4. Safari 清除网站数据、无痕浏览、卸载主屏幕网页可能造成进度丢失。\n5. 本页面不上传电子书，也不会云端同步。\n\n是否导出当前书架的阅读进度备份？';if(confirm(content))exportProgress()}
 
 // VERSION CHECK: compare a small local JSON manifest rather than treating a cache hit as "updated".
@@ -179,127 +575,13 @@ async function checkForUpdates(){
   if(newer(remote,installed)){
    el.textContent=`发现新版本 ${data.version}。请先备份阅读进度，再刷新应用。`;
    if(confirm(`检测到 ${data.version}，是否重新加载？先确认已经备份阅读进度。`)){
-    if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();await r?.update()}
+    await savePosition();
+    if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();await r?.update().catch(()=>{})}
     location.reload();
    }
   }else el.textContent=`当前版本：${readerVersion}。服务器版本：${data.version}。`;
  }catch(e){el.textContent='检查失败：'+(e?.message||e)+'，请检查网络'}
 }
-function track(){return $('pageTrack')}
-function trackWidth(){return Math.max(1,$('gestureSurface').clientWidth-18)}
-function setTrackOffset(dx,animate=false){
- const t=track(); const width=(gesture||gestureBusy)&&activeDragWidth?activeDragWidth:trackWidth();
- t.classList.toggle('settling',animate);t.classList.toggle('dragging',!animate);
- t.style.transform=`translate3d(${Math.round(-width+dx)}px,0,0)`;
-}
-function setupPageTrack(){neighborsReady=false;neighborGeneration++;gesture=null;gestureBusy=false;setPreviewState('prev',false);setPreviewState('next',false);stopDragFrame();setTrackOffset(0,false)}
-function destroyRenditions(){neighborGeneration++;clearTimeout(neighborTimer);gesture=null;neighborsReady=false;gestureBusy=false;stopDragFrame();setPreviewState('prev',false);setPreviewState('next',false);for(const r of [rendition,neighborPrev,neighborNext]){try{r?.destroy()}catch(e){console.warn(e)}}rendition=null;neighborPrev=null;neighborNext=null;setTrackOffset(0,false)}
-let neighborTimer=null;
-// V1.2.4: required preview and animation helpers (missing in V1.2.3 bundle).
-function setPreviewState(direction, ready) {
-  neighborStatus[direction] = Boolean(ready);
-  const el = $(direction === 'prev' ? 'viewerPrev' : 'viewerNext');
-  if (el) el.dataset.ready = ready ? 'yes' : 'no';
-}
-function availablePreview(dx) {
-  return dx < 0 ? neighborStatus.next : neighborStatus.prev;
-}
-function validatePreview(r) {
-  try {
-    const loc = r.currentLocation();
-    const contents = r.getContents() || [];
-    return Boolean(loc?.start?.cfi && contents.some(c =>
-      (c.document?.body?.innerText || c.document?.body?.textContent || '').trim().length > 0
-    ));
-  } catch (e) { console.warn('Preview validation failed', e); return false; }
-}
-function stopDragFrame() {
-  if (dragFrame) { cancelAnimationFrame(dragFrame); dragFrame = 0; }
-}
-function paintDrag() { dragFrame = 0; setTrackOffset(dragPending, false); }
-function queueDrag(dx) {
-  dragPending = dx;
-  if (!dragFrame) dragFrame = requestAnimationFrame(paintDrag);
-}
-function scheduleNeighbors(){
- if(!rendition||!neighborPrev||!neighborNext||gestureBusy||gesture)return;
- neighborsReady=false;setPreviewState('prev',false);setPreviewState('next',false);
- clearTimeout(neighborTimer);neighborTimer=setTimeout(refreshNeighbors,220);
-}
-async function refreshNeighbors(){
- if(!rendition||!neighborPrev||!neighborNext||gestureBusy||gesture)return;
- const cfi=rendition.currentLocation()?.start?.cfi;if(!cfi)return;
- const gen=++neighborGeneration;previewCfi=cfi;
- // Each side is validated separately. Only show a neighboring page once EPUB.js
- // has completed its own layout and the actual text is present.
- const fill=async(direction,r,move)=>{
-  try{
-   await r.display(cfi);if(gen!==neighborGeneration||gestureBusy||gesture)return;
-   await r[move]();if(gen!==neighborGeneration||gestureBusy||gesture)return;
-   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-   if(gen!==neighborGeneration||gestureBusy||gesture)return;
-   const ready=validatePreview(r);
-   setPreviewState(direction,ready);
-   if(!ready)console.warn(direction+' preview not laid out');
-  }catch(e){console.warn(direction+' preview failed',e);if(gen===neighborGeneration)setPreviewState(direction,false)}
- };
- await Promise.all([fill('prev',neighborPrev,'prev'),fill('next',neighborNext,'next')]);
- if(gen!==neighborGeneration||gestureBusy||gesture)return;
- neighborsReady=neighborStatus.prev&&neighborStatus.next;
- debugTouch(`邻页预览：左${neighborStatus.prev?'✓':'…'} · 右${neighborStatus.next?'✓':'…'}`);
-}
-function bindGestureDocument(view){
- const doc=view?.contents?.document || view?.document || view?.iframe?.contentDocument;
- if(!doc||doc.__deepSpaceSwipe)return;
- doc.__deepSpaceSwipe=true;bindGestureTarget(doc);
-}
-function bindGestureTarget(node){
- node.addEventListener('touchstart',onTouchStart,{passive:true});
- node.addEventListener('touchmove',onTouchMove,{passive:false});
- node.addEventListener('touchend',onTouchEnd,{passive:true});
- node.addEventListener('touchcancel',onTouchCancel,{passive:true});
-}
-function onTouchStart(e){
- if(!rendition||gestureBusy||!$('drawer').classList.contains('hidden')||e.touches.length!==1)return;
- stopDragFrame();const p=e.touches[0];
- gesture={x:p.clientX,y:p.clientY,dx:0,started:performance.now(),horizontal:false,blocked:false,previewDirection:null,previewAllowed:false};
- activeDragWidth=trackWidth();debugTouch('已检测到触摸');
-}
-function onTouchMove(e){
- if(!gesture||gesture.blocked||gestureBusy||e.touches.length!==1)return;
- const p=e.touches[0],dx=p.clientX-gesture.x,dy=p.clientY-gesture.y;
- if(!gesture.horizontal){
-  if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.3){gesture.blocked=true;return}
-  if(Math.abs(dx)<6||Math.abs(dx)<=Math.abs(dy)*1.2)return;
-  gesture.horizontal=true;
- }
- if(e.cancelable)e.preventDefault();
- const g=gesture;g.dx=Math.max(-activeDragWidth,Math.min(activeDragWidth,dx));
- const direction=g.dx<0?'next':'prev';
- // Lock the preview direction when dragging begins; do not swap preview mid-drag.
- // Reversing all the way through zero resets the lock so both directions still work.
- if(g.previewDirection!==direction){g.previewDirection=direction;g.previewAllowed=availablePreview(g.dx)}
- if(g.previewAllowed){queueDrag(g.dx)}else{stopDragFrame();setTrackOffset(0,false)}
- const now=performance.now();if(now-lastDebugAt>160){lastDebugAt=now;debugTouch(`拖动 ${Math.round(g.dx)}px · ${g.previewAllowed?'实时双页':'预览准备中，松手可翻页'}`)}
-}
-async function onTouchEnd(){
- if(!gesture)return;const g=gesture;gesture=null;stopDragFrame();
- if(!g.horizontal||g.blocked||gestureBusy){setTrackOffset(0,true);return}
- const velocity=Math.abs(g.dx)/Math.max(1,performance.now()-g.started);
- const shouldMove=Math.abs(g.dx)>activeDragWidth*.34||(Math.abs(g.dx)>44&&velocity>.65);
- const direction=shouldMove?(g.dx<0?'next':'prev'):null;
- const actuallyPreviewing=Boolean(g.previewAllowed);
- debugTouch(direction?`松手：${direction==='next'?'下一页':'上一页'}`:'松手：回弹');
- gestureBusy=true;
- const target=direction&&actuallyPreviewing?(direction==='next'?-activeDragWidth:activeDragWidth):0;
- setTrackOffset(target,true);
- await new Promise(resolve=>setTimeout(resolve,250));
- if(direction&&rendition){try{await rendition[direction]()}catch(e){toast('翻页失败，请使用底部按钮')}}
- setTrackOffset(0,false);gestureBusy=false;scheduleNeighbors();
-}
-function onTouchCancel(){gesture=null;stopDragFrame();setTrackOffset(0,true)}
-bindGestureTarget($('touchShield'));
-window.addEventListener('resize',()=>{if(!gesture&&!gestureBusy){setTrackOffset(0,false);scheduleNeighbors()}},{passive:true});
 $('checkUpdates').onclick=checkForUpdates;
 $('gestureDebugToggle').onclick=()=>{showGestureDebug=!showGestureDebug;localStorage.setItem('reader-gesture-debug',showGestureDebug?'1':'0');updateGestureDebug();};
 updateGestureDebug();
@@ -307,12 +589,13 @@ updateGestureDebug();
 $('checkStorage').onclick=checkStorage;
 $('bookFile').addEventListener('change',e=>importFile(e.target.files?.[0]));$('helpButton').onclick=showHelp;
 $('backButton').onclick=closeReader;$('menuButton').onclick=showDrawer;$('closeDrawer').onclick=hideDrawer;$('shade').onclick=hideDrawer;
-$('prevButton').onclick=()=>rendition?.prev();$('nextButton').onclick=()=>rendition?.next();
+$('prevButton').onclick=()=>turn(-1);$('nextButton').onclick=()=>turn(1);
 $('fontSmaller').onclick=()=>changeSize(-2);$('fontLarger').onclick=()=>changeSize(2);
-document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{theme=b.dataset.themeChoice;applyTheme()});
-document.addEventListener('keydown',e=>{if($('reader').classList.contains('hidden'))return;if(e.key==='ArrowRight')rendition?.next();if(e.key==='ArrowLeft')rendition?.prev();if(e.key==='Escape')hideDrawer()});
+document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{theme=b.dataset.themeChoice;applyTheme();cancelTouch()});
+document.addEventListener('keydown',e=>{if($('reader').classList.contains('hidden'))return;if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1);if(e.key==='Escape')hideDrawer()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')savePosition()});window.addEventListener('pagehide',()=>savePosition());
-(async()=>{try{await initDb();await renderLibrary();await checkStorage();if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){console.error(e);$('storageStatus').textContent='初始化失败：'+(e.message||e);toast('无法使用浏览器本地存储。请使用普通 Safari 模式，或检查隐私设置。')}})();
+(async()=>{try{await initDb();await renderLibrary();await checkStorage();if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{});}catch(e){console.error(e);$('storageStatus').textContent='初始化失败：'+(e.message||e);toast('无法使用浏览器本地存储。请使用普通 Safari 模式，或检查隐私设置。')}})();
 </script>
 </body>
 </html>
+
